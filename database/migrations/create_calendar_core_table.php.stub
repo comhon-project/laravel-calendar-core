@@ -27,8 +27,8 @@ return new class extends Migration
         });
         Schema::create('calendar_event_participants', function (Blueprint $table) {
             $participantClass = config('calendar-core.participant_model');
-            $table->foreignId('participant_id')->constrained((new $participantClass)->getTable());
-            $table->foreignId('event_id')->constrained('calendar_events');
+            $table->foreignId('participant_id')->constrained((new $participantClass)->getTable())->cascadeOnDelete();
+            $table->foreignId('event_id')->constrained('calendar_events')->cascadeOnDelete();
             $table->boolean('accepted')->nullable();
             $table->timestamp('accept_choice_at')->nullable();
             $table->timestamps();
