@@ -15,7 +15,6 @@ use Comhon\Calendar\Models\Event;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -98,8 +97,7 @@ class EventService
         }
         $collection->loadCount('participants');
 
-        /** @var BelongsToMany<Model, Event> $relation */
-        $relation = $collection->first()->participants();
+        $relation = (new Event)->participants();
         $participantTable = $relation->getRelated()->getTable();
         $pivotTable = $relation->getTable();
         $columns = array_map(fn ($column) => "$participantTable.$column", $columns);
