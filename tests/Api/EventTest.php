@@ -1598,7 +1598,7 @@ class EventTest extends TestCase
     {
         config(['calendar-core.creator_model' => Event::class]);
 
-        $this->expectExceptionMessage("the config 'calendar-core.creator_model' must be instanceof HasScheduleInterface");
+        $this->expectExceptionMessage("the config 'calendar-core.creator_model' must be an eloquent model implementing HasScheduleInterface");
         (new EventController)->verifyIsHasScheduleInterface('calendar-core.creator_model');
     }
 }

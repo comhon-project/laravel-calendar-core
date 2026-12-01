@@ -65,7 +65,7 @@ class EventController extends Controller
 
     public function listAuthUserEvents(Request $request): AnonymousResourceCollection
     {
-        /** @var Model|HasScheduleInterface $authUser */
+        /** @var Model&HasScheduleInterface $authUser */
         $authUser = Auth::user();
         $this->verifySameTable('calendar-core.participant_model', $authUser);
 
@@ -74,7 +74,7 @@ class EventController extends Controller
 
     public function listUserEvents(Request $request, Model|int|string $user): AnonymousResourceCollection
     {
-        /** @var Model|HasScheduleInterface $user */
+        /** @var Model&HasScheduleInterface $user */
         $user = is_object($user) ? $user : app(config('calendar-core.participant_model'))->findOrFail($user);
         $this->verifyUserHasScheduleInterface($user);
         $this->authorize('view-user-events', [Event::class, $user]);
@@ -363,6 +363,7 @@ class EventController extends Controller
     }
 
     /**
+     * @param  class-string<Model>  $modelClass
      * @return array<int, mixed>
      */
     private function getParticipantIdsRules(string $modelClass, bool $required = false): array
@@ -443,11 +444,14 @@ class EventController extends Controller
         }
     }
 
+    /**
+     * @return class-string<Model&HasScheduleInterface>
+     */
     public function verifyIsHasScheduleInterface(string $configClassKey): string
     {
         $configClass = config($configClassKey);
-        if (! is_subclass_of($configClass, HasScheduleInterface::class)) {
-            throw new \Exception("the config '$configClassKey' must be instanceof HasScheduleInterface");
+        if (! is_string($configClass) || ! is_subclass_of($configClass, Model::class) || ! is_subclass_of($configClass, HasScheduleInterface::class)) {
+            throw new \Exception("the config '$configClassKey' must be an eloquent model implementing HasScheduleInterface");
         }
 
         return $configClass;
