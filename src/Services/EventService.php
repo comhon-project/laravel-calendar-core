@@ -275,14 +275,17 @@ class EventService
      * Cancel events that match with query.
      *
      * Since events models are not loaded (mass update), there are no model events triggered.
+     * Soft delete and cancellation reason are set in a single update to keep them consistent.
      *
      * @param  Builder<Event>  $eventQuery
      */
     public function cancelFromQuery(Builder $eventQuery, ?string $cancellationReason = null): void
     {
+        $event = $eventQuery->getModel();
+        $values = [$event->getDeletedAtColumn() => $event->freshTimestampString()];
         if ($cancellationReason) {
-            $eventQuery->update(['cancellation_reason' => $cancellationReason]);
+            $values['cancellation_reason'] = $cancellationReason;
         }
-        $eventQuery->delete();
+        $eventQuery->update($values);
     }
 }

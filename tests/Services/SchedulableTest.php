@@ -21,6 +21,7 @@ use Comhon\Calendar\Models\Event;
 use Comhon\Calendar\Services\SchedulableService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as LaravelEvent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -108,6 +109,17 @@ class SchedulableTest extends TestCase
         foreach (Event::withTrashed()->get() as $event) {
             $this->assertEquals($reason, $event->cancellation_reason);
         }
+    }
+
+    public function test_cancel_events_with_reason_in_single_query()
+    {
+        /** @var TrainingSession $schedulable */
+        $schedulable = TrainingSession::factory()->has(Event::factory(), 'event')->create();
+
+        DB::enableQueryLog();
+        app(SchedulableService::class)->cancelEvents($schedulable, 'blabla');
+
+        $this->assertCount(1, DB::getQueryLog());
     }
 
     public function test_cancel_events_multi()
