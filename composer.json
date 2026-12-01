@@ -1,6 +1,6 @@
 {
     "name": "comhon-project/laravel-calendar-core",
-    "description": "a laravel calendar library that faciliate events scheduling (only backend part) ",
+    "description": "a laravel calendar library that facilitates events scheduling (only backend part)",
     "keywords": [
         "comhon-project",
         "laravel",
@@ -62,7 +62,6 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": {
-            "pestphp/pest-plugin": true,
             "phpstan/extension-installer": true
         }
     },
@@ -70,10 +69,7 @@
         "laravel": {
             "providers": [
                 "Comhon\\Calendar\\CalendarServiceProvider"
-            ],
-            "aliases": {
-                "Calendar": "Comhon\\Calendar\\Facades\\Calendar"
-            }
+            ]
         }
     },
     "minimum-stability": "stable",
