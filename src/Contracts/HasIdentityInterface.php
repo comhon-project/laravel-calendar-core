@@ -13,6 +13,8 @@ interface HasIdentityInterface
 
     /**
      * exported identity
+     *
+     * @return array<string, mixed>
      */
     public function getIdentity(): array;
 }

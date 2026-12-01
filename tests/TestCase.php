@@ -74,7 +74,7 @@ class TestCase extends Orchestra
         $files = array_diff(scandir($stubPolicyDir), ['.', '..']);
         foreach ($files as $file) {
             $policy = str_replace(
-                ['// TODO put your authorization logic here', 'App\Models\User'],
+                ["// TODO put your authorization logic here\n        return false;", 'App\Models\User'],
                 ['return $user->has_consumer_ability == true;', 'App\Models\User'],
                 file_get_contents($stubPolicyDir.'/'.$file),
             );

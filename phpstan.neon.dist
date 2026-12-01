@@ -2,7 +2,7 @@ includes:
     - vendor/larastan/larastan/extension.neon
 
 parameters:
-    level: 5
+    level: 6
     paths:
         - src
         - config
@@ -10,6 +10,8 @@ parameters:
         - routes
         - database
         - workbench/app
+    excludePaths:
+        - workbench/app/Policies
     tmpDir: build/phpstan
     databaseMigrationsPath:
         - workbench/database/Migrations

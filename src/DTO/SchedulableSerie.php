@@ -43,6 +43,9 @@ class SchedulableSerie
         return $this->serie;
     }
 
+    /**
+     * @return HasMany<Model, Model>
+     */
     public function getSerieRelation(): HasMany
     {
         return $this->model->{$this->serie}();

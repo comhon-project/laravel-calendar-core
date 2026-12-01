@@ -19,7 +19,8 @@ class SchedulableSerieService
      *
      * by default (if $from is null), only events not finished yet (end_at greater than current datetime) are updated.
      *
-     * @return Collection participants who have actually been attached.
+     * @param  array<int|string>|Collection<int, int|string>  $participantIds
+     * @return Collection<int, int|string> participants who have actually been attached.
      */
     public function syncParticipants(
         SchedulableSerie $schedulableSerie,
@@ -45,7 +46,8 @@ class SchedulableSerieService
      *
      * by default (if $from is null), only events not finished yet (end_at greater than current datetime) are updated.
      *
-     * @return Collection participants who have actually been detached.
+     * @param  array<int|string>|Collection<int, int|string>  $participantIds
+     * @return Collection<int, int|string> participants who have actually been detached.
      */
     public function detachParticipants(
         SchedulableSerie $schedulableSerie,
@@ -72,7 +74,7 @@ class SchedulableSerieService
         ?CarbonInterface $from = null,
         ?CarbonInterface $to = null,
         EventSelection $selection = EventSelection::Overlapping
-    ) {
+    ): void {
         $from ??= Carbon::now();
 
         DB::transaction(function () use ($schedulableSerie, $participant, $accept, $from, $to, $selection) {
@@ -87,7 +89,7 @@ class SchedulableSerieService
         ?CarbonInterface $from = null,
         ?CarbonInterface $to = null,
         EventSelection $selection = EventSelection::Overlapping
-    ) {
+    ): void {
         $from ??= Carbon::now();
 
         $this->eventService->cancelFromQuery(

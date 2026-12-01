@@ -2,7 +2,6 @@
 
 namespace Comhon\Calendar\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 
@@ -16,8 +15,6 @@ use Illuminate\Support\Carbon;
  */
 class EventParticipant extends Pivot
 {
-    use HasFactory;
-
     /**
      * The table associated with the model.
      *

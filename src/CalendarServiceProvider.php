@@ -23,20 +23,20 @@ class CalendarServiceProvider extends PackageServiceProvider
             ->hasRoute('routes');
     }
 
-    public function bootingPackage()
+    public function bootingPackage(): void
     {
         if (! config('calendar-core.api.active')) {
             $this->package->routeFileNames = [];
         }
     }
 
-    public function packageBooted()
+    public function packageBooted(): void
     {
         $this->registerPolicies();
         $this->publishFiles();
     }
 
-    public function registerPolicies()
+    public function registerPolicies(): void
     {
         if (config('calendar-core.use_policies')) {
             $policies = Gate::policies();
@@ -46,7 +46,7 @@ class CalendarServiceProvider extends PackageServiceProvider
         }
     }
 
-    public function publishFiles()
+    public function publishFiles(): void
     {
         if ($this->app->runningInConsole()) {
             $this->publishes([

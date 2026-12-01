@@ -88,7 +88,7 @@ class EventService
      *
      * @param  Collection<int, Event>|Event  $events
      * @param  int|null  $limit  maximum number of participants loaded on each event, null to load all of them
-     * @param  array  $columns  participant columns to select
+     * @param  array<int, string>  $columns  participant columns to select
      */
     public function loadParticipants(Collection|Event $events, ?int $limit = null, array $columns = ['*']): void
     {
@@ -98,7 +98,7 @@ class EventService
         }
         $collection->loadCount('participants');
 
-        /** @var BelongsToMany $relation */
+        /** @var BelongsToMany<Model, Event> $relation */
         $relation = $collection->first()->participants();
         $participantTable = $relation->getRelated()->getTable();
         $pivotTable = $relation->getTable();
@@ -120,9 +120,10 @@ class EventService
     /**
      * attach given participants to event (keep existing participants unchanged).
      *
-     * @return Collection participants who have actually been attached.
+     * @param  array<int|string>|Collection<int, int|string>  $participantIds
+     * @return Collection<int, int|string> participants who have actually been attached.
      */
-    public function syncParticipants(Event $event, array|Collection $participantIds, bool $accepted = false, bool $fireEvent = true)
+    public function syncParticipants(Event $event, array|Collection $participantIds, bool $accepted = false, bool $fireEvent = true): Collection
     {
         $participantModel = $event->participants()->getRelated();
         $participantKeyName = $participantModel->getKeyName();
@@ -150,13 +151,14 @@ class EventService
      * attach given participants (keep unreferenced participants).
      *
      * @param  Builder<Event>  $eventQuery
-     * @return Collection participants who have actually been attached.
+     * @param  array<int|string>|Collection<int, int|string>  $participantIds
+     * @return Collection<int, int|string> participants who have actually been attached.
      */
     public function syncParticipantsFromQuery(
         Builder $eventQuery,
         array|Collection $participantIds,
         bool $accepted = false,
-    ) {
+    ): Collection {
         $attached = collect();
 
         DB::transaction(function () use ($eventQuery, $participantIds, $accepted, &$attached) {
@@ -173,9 +175,10 @@ class EventService
     /**
      * detach given participants from event.
      *
-     * @return Collection participants who have actually been detached.
+     * @param  array<int|string>|Collection<int, int|string>  $participantIds
+     * @return Collection<int, int|string> participants who have actually been detached.
      */
-    public function detachParticipants(Event $event, array|Collection $participantIds, bool $fireEvent = true)
+    public function detachParticipants(Event $event, array|Collection $participantIds, bool $fireEvent = true): Collection
     {
         $participantKeyName = $event->participants()->getRelated()->getKeyName();
         $toDetach = $event->participants()->whereIn($participantKeyName, $participantIds)->get();
@@ -195,8 +198,10 @@ class EventService
 
     /**
      * @param  Builder<Event>  $eventQuery
+     * @param  array<int|string>|Collection<int, int|string>  $participantIds
+     * @return Collection<int, int|string>
      */
-    public function detachParticipantsFromQuery(Builder $eventQuery, array|Collection $participantIds)
+    public function detachParticipantsFromQuery(Builder $eventQuery, array|Collection $participantIds): Collection
     {
         $detached = collect();
 
@@ -211,7 +216,7 @@ class EventService
         return $detached;
     }
 
-    public function reschedule(Event $event, CarbonInterface $startAt, CarbonInterface $endAt)
+    public function reschedule(Event $event, CarbonInterface $startAt, CarbonInterface $endAt): void
     {
         if ($endAt <= $startAt) {
             throw new \Exception('$endAt must be after $startAt');
@@ -225,7 +230,7 @@ class EventService
         });
     }
 
-    public function setParticipationStatus(Event $event, Model $participant, bool $accept, bool $fireEvent = true)
+    public function setParticipationStatus(Event $event, Model $participant, bool $accept, bool $fireEvent = true): void
     {
         if (! $event->participants()->where($participant->getKeyName(), $participant->getKey())->exists()) {
             throw new \Exception("participant '{$participant->getKey()}' doesn't belong to event '{$event->id}'");
@@ -241,7 +246,10 @@ class EventService
         });
     }
 
-    public function setParticipationStatusFromQuery(Builder $eventQuery, Model $participant, bool $accept)
+    /**
+     * @param  Builder<Event>  $eventQuery
+     */
+    public function setParticipationStatusFromQuery(Builder $eventQuery, Model $participant, bool $accept): void
     {
         DB::table('calendar_event_participants')->where('participant_id', $participant->getKey())
             ->whereIn('event_id', $eventQuery->select('id'))
@@ -251,7 +259,7 @@ class EventService
             ]);
     }
 
-    public function cancel(Event $event, ?string $cancellationReason = null)
+    public function cancel(Event $event, ?string $cancellationReason = null): void
     {
         DB::transaction(function () use ($event, $cancellationReason) {
             if ($cancellationReason) {
@@ -266,8 +274,10 @@ class EventService
      * Cancel events that match with query.
      *
      * Since events models are not loaded (mass update), there are no model events triggered.
+     *
+     * @param  Builder<Event>  $eventQuery
      */
-    public function cancelFromQuery(Builder $eventQuery, ?string $cancellationReason = null)
+    public function cancelFromQuery(Builder $eventQuery, ?string $cancellationReason = null): void
     {
         if ($cancellationReason) {
             $eventQuery->update(['cancellation_reason' => $cancellationReason]);

@@ -4,6 +4,7 @@ namespace Comhon\Calendar\Events;
 
 use Comhon\Calendar\Models\Event;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -16,7 +17,7 @@ class ParticipationStatusSet
      */
     public function __construct(
         public Event $event,
-        public $participant,
+        public Model $participant,
         public bool $accepted
     ) {}
 }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Comhon\Calendar\Contracts\HasScheduleInterface;
 use Comhon\Calendar\Traits\HasScheduleTrait;
+use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -12,6 +13,9 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable implements HasScheduleInterface, MustVerifyEmail
 {
+    /**
+     * @use HasFactory<UserFactory>
+     */
     use HasFactory,
         HasScheduleTrait,
         Notifiable,

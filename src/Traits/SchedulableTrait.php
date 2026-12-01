@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 trait SchedulableTrait
 {
+    /**
+     * @return MorphMany<Event, $this>
+     */
     public function events(): MorphMany
     {
         return $this->morphMany(Event::class, 'schedulable');

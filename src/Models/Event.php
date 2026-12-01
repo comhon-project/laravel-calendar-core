@@ -3,6 +3,7 @@
 namespace Comhon\Calendar\Models;
 
 use Carbon\CarbonInterface;
+use Comhon\Calendar\Database\Factories\EventFactory;
 use Comhon\Calendar\Enums\EventSelection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,7 +30,11 @@ use Illuminate\Support\Carbon;
  */
 class Event extends Model
 {
+    /**
+     * @use HasFactory<EventFactory>
+     */
     use HasFactory;
+
     use SoftDeletes;
 
     /**
@@ -63,10 +68,16 @@ class Event extends Model
         ];
     }
 
+    /**
+     * @return BelongsToMany<Model, $this, EventParticipant>
+     */
     public function participants(): BelongsToMany
     {
+        /** @var class-string<Model> $participantClass */
+        $participantClass = config('calendar-core.participant_model');
+
         return $this->belongsToMany(
-            config('calendar-core.participant_model'),
+            $participantClass,
             'calendar_event_participants',
             'event_id',
             'participant_id'
@@ -78,16 +89,28 @@ class Event extends Model
             ->withTimestamps();
     }
 
+    /**
+     * @return MorphTo<Model, $this>
+     */
     public function schedulable(): MorphTo
     {
         return $this->morphTo();
     }
 
+    /**
+     * @return BelongsTo<Model, $this>
+     */
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(config('calendar-core.creator_model'));
+        /** @var class-string<Model> $creatorClass */
+        $creatorClass = config('calendar-core.creator_model');
+
+        return $this->belongsTo($creatorClass);
     }
 
+    /**
+     * @param  Builder<Event>  $query
+     */
     public function scopeInPeriod(
         Builder $query,
         ?CarbonInterface $from = null,

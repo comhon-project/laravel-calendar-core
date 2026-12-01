@@ -18,7 +18,7 @@ class SchedulableObserver
         private SchedulableSerieService $schedulableSerieService,
     ) {}
 
-    public function deleting(SchedulableInterface|SchedulableSeriesInterface $schedulable)
+    public function deleting(SchedulableInterface|SchedulableSeriesInterface $schedulable): void
     {
         if ($this->isHardDeleting($schedulable)) {
             $this->deleteAllEvents($schedulable);
@@ -44,7 +44,9 @@ class SchedulableObserver
         }
     }
 
-    /** Hard deletes all events (past, upcoming and already cancelled), soft-deleted schedulables included. */
+    /**
+     * Hard deletes all events (past, upcoming and already cancelled), soft-deleted schedulables included.
+     */
     private function deleteAllEvents(SchedulableInterface|SchedulableSeriesInterface $schedulable): void
     {
         if ($schedulable instanceof SchedulableInterface) {

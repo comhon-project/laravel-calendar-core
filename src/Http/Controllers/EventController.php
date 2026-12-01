@@ -14,8 +14,11 @@ use Comhon\Calendar\Models\Event;
 use Comhon\Calendar\Services\EventService;
 use Comhon\MorphedModelExporter\Facades\MorphedModelExporter;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +29,7 @@ class EventController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
         $participantClass = $this->verifyIsHasScheduleInterface('calendar-core.participant_model');
         $validated = $request->validate([
@@ -60,7 +63,7 @@ class EventController extends Controller
         return EventResource::collection($events);
     }
 
-    public function listAuthUserEvents(Request $request)
+    public function listAuthUserEvents(Request $request): AnonymousResourceCollection
     {
         /** @var Model|HasScheduleInterface $authUser */
         $authUser = Auth::user();
@@ -69,7 +72,7 @@ class EventController extends Controller
         return $this->listUserEvents($request, $authUser);
     }
 
-    public function listUserEvents(Request $request, $user)
+    public function listUserEvents(Request $request, Model|int|string $user): AnonymousResourceCollection
     {
         /** @var Model|HasScheduleInterface $user */
         $user = is_object($user) ? $user : app(config('calendar-core.participant_model'))->findOrFail($user);
@@ -114,6 +117,9 @@ class EventController extends Controller
         return EventResource::collection($events);
     }
 
+    /**
+     * @return array<string, array<int, string>>
+     */
     private function getBaseScopeValidation(): array
     {
         return [
@@ -125,9 +131,10 @@ class EventController extends Controller
     }
 
     /**
-     * @param  array  $inputs  must be already validated
+     * @param  Builder<Event>  $query
+     * @param  array<string, mixed>  $inputs  must be already validated
      */
-    private function scopeEvents($query, array $inputs)
+    private function scopeEvents(Builder $query, array $inputs): void
     {
         $hasNullValue = isset($inputs['types']) && in_array(null, $inputs['types']);
         if ($hasNullValue) {
@@ -149,7 +156,7 @@ class EventController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Request $request, Event $event)
+    public function show(Request $request, Event $event): EventResource
     {
         $this->authorize('view', $event);
 
@@ -174,7 +181,7 @@ class EventController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request, EventService $eventService)
+    public function store(Request $request, EventService $eventService): EventResource
     {
         /** @var Model $authUser */
         $authUser = Auth::user();
@@ -205,7 +212,7 @@ class EventController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Event $event)
+    public function update(Request $request, Event $event): EventResource
     {
         $this->authorize('update', $event);
 
@@ -219,7 +226,7 @@ class EventController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function reschedule(Request $request, EventService $eventService, Event $event)
+    public function reschedule(Request $request, EventService $eventService, Event $event): EventResource
     {
         $this->authorize('update', $event);
 
@@ -231,7 +238,7 @@ class EventController extends Controller
         return new EventResource($event);
     }
 
-    public function getParticipants(Event $event)
+    public function getParticipants(Event $event): AnonymousResourceCollection
     {
         $participantClass = $this->verifyIsHasScheduleInterface('calendar-core.participant_model');
         $this->authorize('view', $event);
@@ -242,7 +249,7 @@ class EventController extends Controller
         return HasScheduleResource::collection($event->participants()->paginate(columns: $columns));
     }
 
-    public function syncParticipants(Request $request, EventService $eventService, Event $event)
+    public function syncParticipants(Request $request, EventService $eventService, Event $event): Response
     {
         $this->authorize('update', $event);
 
@@ -257,7 +264,7 @@ class EventController extends Controller
         return response(null, 204);
     }
 
-    public function detachParticipants(Request $request, EventService $eventService, Event $event)
+    public function detachParticipants(Request $request, EventService $eventService, Event $event): Response
     {
         $this->authorize('update', $event);
 
@@ -271,7 +278,7 @@ class EventController extends Controller
         return response(null, 204);
     }
 
-    public function accept(Request $request, EventService $eventService, Event $event)
+    public function accept(Request $request, EventService $eventService, Event $event): Response
     {
         /** @var Model $participant */
         $participant = Auth::user();
@@ -290,7 +297,7 @@ class EventController extends Controller
         return response(null, 204);
     }
 
-    public function cancel(Request $request, EventService $eventService, Event $event)
+    public function cancel(Request $request, EventService $eventService, Event $event): Response
     {
         $this->authorize('cancel', $event);
 
@@ -303,7 +310,10 @@ class EventController extends Controller
         return response(null, 204);
     }
 
-    private function validateRequest(Request $request, ?Event $event = null)
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateRequest(Request $request, ?Event $event = null): array
     {
         $create = ! $event || ! $event->exists;
         $rules = [
@@ -325,8 +335,11 @@ class EventController extends Controller
 
     /**
      * update the timezone to UTC in case the request contains datetimes in another timezone
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
      */
-    private function toUTC(array $validated)
+    private function toUTC(array $validated): array
     {
         $dateTimes = ['start_at', 'end_at'];
         foreach ($dateTimes as $key) {
@@ -338,7 +351,10 @@ class EventController extends Controller
         return $validated;
     }
 
-    private function getSchedulePropertiesRules()
+    /**
+     * @return array<string, array<int, string>>
+     */
+    private function getSchedulePropertiesRules(): array
     {
         return [
             'start_at' => ['required', 'date', 'before:end_at'],
@@ -346,6 +362,9 @@ class EventController extends Controller
         ];
     }
 
+    /**
+     * @return array<int, mixed>
+     */
     private function getParticipantIdsRules(string $modelClass, bool $required = false): array
     {
         $key = (new $modelClass)->getKeyName();
@@ -372,7 +391,7 @@ class EventController extends Controller
      * Verify that the authenticated user may use the requested context,
      * then share it with event resources through the request attributes.
      *
-     * @param  array  $inputs  must be already validated
+     * @param  array<string, mixed>  $inputs  must be already validated
      */
     private function resolveContext(Request $request, array $inputs): ?string
     {
@@ -392,6 +411,8 @@ class EventController extends Controller
 
     /**
      * Load participants count and participants (limited by config to keep the payload bounded) on given events.
+     *
+     * @param  Collection<int, Event>|Event  $events
      */
     private function loadParticipants(Collection|Event $events): void
     {
@@ -415,7 +436,7 @@ class EventController extends Controller
         ]);
     }
 
-    public function verifySameTable(string $configClassKey, Model $authUser)
+    public function verifySameTable(string $configClassKey, Model $authUser): void
     {
         if (app(config($configClassKey))->getTable() != $authUser->getTable()) {
             throw new \Exception("the config '$configClassKey' doesn't match with auth user model (must have same database table)");
@@ -432,7 +453,7 @@ class EventController extends Controller
         return $configClass;
     }
 
-    public function verifyUserHasScheduleInterface(object $user)
+    public function verifyUserHasScheduleInterface(object $user): void
     {
         if (! $user instanceof HasScheduleInterface) {
             throw new \Exception('the use model must be instanceof HasScheduleInterface');
