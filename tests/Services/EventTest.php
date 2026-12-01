@@ -339,6 +339,22 @@ class EventTest extends TestCase
         app(EventService::class)->setParticipationStatus($event, $user, true);
     }
 
+    public function test_set_participation_status_never_attaches_participant()
+    {
+        $event = Event::factory()->create();
+        $user = User::factory()->create();
+
+        LaravelEvent::fake();
+        try {
+            app(EventService::class)->setParticipationStatus($event, $user, true);
+            $this->fail('NotParticipantException expected');
+        } catch (NotParticipantException) {
+        }
+
+        $this->assertFalse($event->participants()->exists());
+        LaravelEvent::assertNotDispatched(ParticipationStatusSet::class);
+    }
+
     public function test_cancel_event_success()
     {
         $event = Event::factory()->create();

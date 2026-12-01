@@ -233,14 +233,16 @@ class EventService
 
     public function setParticipationStatus(Event $event, Model $participant, bool $accept, bool $fireEvent = true): void
     {
-        if (! $event->participants()->where($participant->getKeyName(), $participant->getKey())->exists()) {
-            throw NotParticipantException::forEvent($event, $participant);
-        }
         DB::transaction(function () use ($event, $participant, $accept, $fireEvent) {
-            $event->participants()->syncWithoutDetaching([$participant->getKey() => [
+            // lock the pivot row so a concurrent detach waits until the status is set
+            $isParticipant = $event->participants()->newPivotStatementForId($participant->getKey())->lockForUpdate()->exists();
+            if (! $isParticipant) {
+                throw NotParticipantException::forEvent($event, $participant);
+            }
+            $event->participants()->updateExistingPivot($participant->getKey(), [
                 'accepted' => $accept,
                 'accept_choice_at' => Carbon::now(),
-            ]]);
+            ]);
             if ($fireEvent) {
                 ParticipationStatusSet::dispatch($event, $participant, $accept);
             }
