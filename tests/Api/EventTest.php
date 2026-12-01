@@ -14,6 +14,7 @@ use App\Services\ParticipantScoperAuth;
 use Carbon\Carbon;
 use Comhon\Calendar\Contracts\ContextAuthorizerInterface;
 use Comhon\Calendar\Contracts\ParticipantScoperInterface;
+use Comhon\Calendar\Exceptions\InvalidConfigurationException;
 use Comhon\Calendar\Http\Controllers\EventController;
 use Comhon\Calendar\Models\Event;
 use Illuminate\Foundation\Auth\User as AuthUser;
@@ -1582,7 +1583,8 @@ class EventTest extends TestCase
 
     public function test_verify_user_has_schedule_interface()
     {
-        $this->expectExceptionMessage('the use model must be instanceof HasScheduleInterface');
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('must implement HasScheduleInterface');
         (new EventController)->verifyUserHasScheduleInterface(Event::factory()->create());
     }
 
@@ -1590,7 +1592,8 @@ class EventTest extends TestCase
     {
         config(['calendar-core.participant_model' => Event::class]);
 
-        $this->expectExceptionMessage("the config 'calendar-core.participant_model' doesn't match with auth user model (must have same database table)");
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Config [calendar-core.participant_model] targets table');
         (new EventController)->verifySameTable('calendar-core.participant_model', User::factory()->create());
     }
 
@@ -1598,7 +1601,8 @@ class EventTest extends TestCase
     {
         config(['calendar-core.creator_model' => Event::class]);
 
-        $this->expectExceptionMessage("the config 'calendar-core.creator_model' must be an eloquent model implementing HasScheduleInterface");
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Config [calendar-core.creator_model] must be an Eloquent model implementing HasScheduleInterface');
         (new EventController)->verifyIsHasScheduleInterface('calendar-core.creator_model');
     }
 }

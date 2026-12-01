@@ -11,6 +11,9 @@ use Comhon\Calendar\Events\EventRescheduled;
 use Comhon\Calendar\Events\ParticipantsAttached;
 use Comhon\Calendar\Events\ParticipantsDetached;
 use Comhon\Calendar\Events\ParticipationStatusSet;
+use Comhon\Calendar\Exceptions\InvalidPeriodException;
+use Comhon\Calendar\Exceptions\InvalidSchedulableException;
+use Comhon\Calendar\Exceptions\NotParticipantException;
 use Comhon\Calendar\Models\Event;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -31,7 +34,7 @@ class EventService
         EventSelection $selection = EventSelection::Overlapping
     ): Builder {
         if (! $schedulable instanceof Model) {
-            throw new \Exception('$schedulable must be instance of eloquent Model');
+            throw InvalidSchedulableException::notEloquentModel($schedulable);
         }
 
         return Event::whereHasMorph(
@@ -217,7 +220,7 @@ class EventService
     public function reschedule(Event $event, CarbonInterface $startAt, CarbonInterface $endAt): void
     {
         if ($endAt <= $startAt) {
-            throw new \Exception('$endAt must be after $startAt');
+            throw InvalidPeriodException::endNotAfterStart($startAt, $endAt);
         }
         DB::transaction(function () use ($event, $startAt, $endAt) {
             $event->update([
@@ -231,7 +234,7 @@ class EventService
     public function setParticipationStatus(Event $event, Model $participant, bool $accept, bool $fireEvent = true): void
     {
         if (! $event->participants()->where($participant->getKeyName(), $participant->getKey())->exists()) {
-            throw new \Exception("participant '{$participant->getKey()}' doesn't belong to event '{$event->id}'");
+            throw NotParticipantException::forEvent($event, $participant);
         }
         DB::transaction(function () use ($event, $participant, $accept, $fireEvent) {
             $event->participants()->syncWithoutDetaching([$participant->getKey() => [

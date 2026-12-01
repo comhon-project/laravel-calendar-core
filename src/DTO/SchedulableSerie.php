@@ -3,6 +3,8 @@
 namespace Comhon\Calendar\DTO;
 
 use Comhon\Calendar\Contracts\SchedulableSeriesInterface;
+use Comhon\Calendar\Exceptions\InvalidSchedulableException;
+use Comhon\Calendar\Exceptions\InvalidSerieException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -19,13 +21,13 @@ class SchedulableSerie
     public function __construct(SchedulableSeriesInterface $model, private string $serie)
     {
         if (! in_array($serie, $model->series())) {
-            throw new \Exception('$serie is not registered as serie');
+            throw InvalidSerieException::notRegistered($model, $serie);
         }
         if (! $model instanceof Model) {
-            throw new \Exception('$model must be instance of eloquent Model');
+            throw InvalidSchedulableException::notEloquentModel($model);
         }
         if (! method_exists($model, $this->serie) || ! $model->{$this->serie}() instanceof HasMany) {
-            throw new \Exception('$serie must be a HasMany relationship name');
+            throw InvalidSerieException::notHasManyRelation($model, $serie);
         }
         $this->model = $model;
     }

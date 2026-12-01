@@ -23,6 +23,7 @@ Calendar Core is a laravel calendar library that faciliate events scheduling (on
     -   [Schedulable Serie Service](#schedulable-serie-service)
     -   [Config](#config)
     -   [API](#api)
+    -   [Exceptions](#exceptions)
 -   [Tips](#tips)
     -   [Schedulable Series models and events aggregations](#schedulable-series-models-and-events-aggregations)
     -   [Observers](#observers)
@@ -268,6 +269,22 @@ You can embed participants of each event in the response by sending the query pa
 
 -   `participants_count`: the total number of participants of the event.
 -   `participants`: the first participants of the event (ordered by attachment date), limited to the config `api.embed_participants_limit` (set it to `null` to embed all participants). Each participant is exported with its key and its identity (see `HasIdentityInterface::getIdentity()`) and its participation status (`pivot`).
+
+### Exceptions
+
+Every exception thrown by the package implements `Comhon\Calendar\Exceptions\CalendarException`, so you can catch them all at once. Each one also extends the matching SPL exception, and exposes its context as public readonly properties (for example `$e->schedulable`, `$e->event`, `$e->participant`, `$e->configKey`):
+
+| Exception | Parent | Thrown when |
+| --- | --- | --- |
+| `InvalidPeriodException` | `InvalidArgumentException` | the end date is not after the start date |
+| `InvalidSchedulableException` | `InvalidArgumentException` | a schedulable is not an Eloquent model |
+| `InvalidSerieException` | `InvalidArgumentException` | a serie is not registered or is not a `HasMany` relationship |
+| `AlreadyScheduledException` | `RuntimeException` | scheduling a schedulable that already has an event |
+| `SchedulingInProgressException` | `RuntimeException` | another process is scheduling the same schedulable (can be retried) |
+| `NotScheduledException` | `RuntimeException` | rescheduling a schedulable that has no event |
+| `MultipleSchedulingsException` | `RuntimeException` | rescheduling a schedulable that has several events |
+| `NotParticipantException` | `RuntimeException` | setting the participation status of someone who does not participate in the event |
+| `InvalidConfigurationException` | `LogicException` | the package config does not match your models |
 
 ## Tips
 

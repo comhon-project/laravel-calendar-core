@@ -14,6 +14,9 @@ use Comhon\Calendar\Events\EventRescheduled;
 use Comhon\Calendar\Events\ParticipantsAttached;
 use Comhon\Calendar\Events\ParticipantsDetached;
 use Comhon\Calendar\Events\ParticipationStatusSet;
+use Comhon\Calendar\Exceptions\InvalidPeriodException;
+use Comhon\Calendar\Exceptions\InvalidSchedulableException;
+use Comhon\Calendar\Exceptions\NotParticipantException;
 use Comhon\Calendar\Models\Event;
 use Comhon\Calendar\Services\EventService;
 use Illuminate\Database\Eloquent\Collection;
@@ -65,7 +68,8 @@ class EventTest extends TestCase
 
     public function test_get_schedulable_events_query_failure()
     {
-        $this->expectExceptionMessage('$schedulable must be instance of eloquent Model');
+        $this->expectException(InvalidSchedulableException::class);
+        $this->expectExceptionMessage('must be an Eloquent model');
         app(EventService::class)->getSchedulableEventsQuery(new BadSchedulable);
     }
 
@@ -285,7 +289,8 @@ class EventTest extends TestCase
         $newStart = Carbon::now()->addDay()->addHours(5)->setMicro(0);
         $newEnd = Carbon::now()->addDay()->setMicro(0);
 
-        $this->expectExceptionMessage('$endAt must be after $startAt');
+        $this->expectException(InvalidPeriodException::class);
+        $this->expectExceptionMessage('must be after start date');
         app(EventService::class)->reschedule($event, $newStart, $newEnd);
     }
 
@@ -329,7 +334,8 @@ class EventTest extends TestCase
         $event = Event::factory()->create();
         $user = User::factory()->create();
 
-        $this->expectExceptionMessage("doesn't belong to event");
+        $this->expectException(NotParticipantException::class);
+        $this->expectExceptionMessage('is not a participant of event');
         app(EventService::class)->setParticipationStatus($event, $user, true);
     }
 

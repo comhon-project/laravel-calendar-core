@@ -8,6 +8,7 @@ use Comhon\Calendar\Contracts\ContextAuthorizerInterface;
 use Comhon\Calendar\Contracts\HasIdentityInterface;
 use Comhon\Calendar\Contracts\HasScheduleInterface;
 use Comhon\Calendar\Contracts\ParticipantScoperInterface;
+use Comhon\Calendar\Exceptions\InvalidConfigurationException;
 use Comhon\Calendar\Http\Resources\EventResource;
 use Comhon\Calendar\Http\Resources\HasScheduleResource;
 use Comhon\Calendar\Models\Event;
@@ -439,8 +440,9 @@ class EventController extends Controller
 
     public function verifySameTable(string $configClassKey, Model $authUser): void
     {
-        if (app(config($configClassKey))->getTable() != $authUser->getTable()) {
-            throw new \Exception("the config '$configClassKey' doesn't match with auth user model (must have same database table)");
+        $expectedTable = app(config($configClassKey))->getTable();
+        if ($expectedTable != $authUser->getTable()) {
+            throw InvalidConfigurationException::tableMismatch($configClassKey, $expectedTable, $authUser->getTable());
         }
     }
 
@@ -451,7 +453,7 @@ class EventController extends Controller
     {
         $configClass = config($configClassKey);
         if (! is_string($configClass) || ! is_subclass_of($configClass, Model::class) || ! is_subclass_of($configClass, HasScheduleInterface::class)) {
-            throw new \Exception("the config '$configClassKey' must be an eloquent model implementing HasScheduleInterface");
+            throw InvalidConfigurationException::notHasScheduleModel($configClassKey);
         }
 
         return $configClass;
@@ -460,7 +462,7 @@ class EventController extends Controller
     public function verifyUserHasScheduleInterface(object $user): void
     {
         if (! $user instanceof HasScheduleInterface) {
-            throw new \Exception('the use model must be instanceof HasScheduleInterface');
+            throw InvalidConfigurationException::userNotHasSchedule($user);
         }
     }
 }

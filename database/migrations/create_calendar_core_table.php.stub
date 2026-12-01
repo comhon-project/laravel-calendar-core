@@ -47,7 +47,7 @@ return new class extends Migration
             'pgsql' => '(EXTRACT(EPOCH FROM (end_at - start_at)) / 60)',
             'sqlite' => "((strftime('%s', end_at) - strftime('%s', start_at)) / 60)",
             'sqlsrv' => 'DATEDIFF(MINUTE, start_at, end_at)',
-            default => throw new \Exception("Unsupported database platform: $platform")
+            default => throw new \RuntimeException("Unsupported database platform [$platform].")
         };
 
         $table->integer('duration')

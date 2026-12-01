@@ -6,6 +6,12 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Comhon\Calendar\Contracts\SchedulableInterface;
 use Comhon\Calendar\Enums\EventSelection;
+use Comhon\Calendar\Exceptions\AlreadyScheduledException;
+use Comhon\Calendar\Exceptions\InvalidPeriodException;
+use Comhon\Calendar\Exceptions\InvalidSchedulableException;
+use Comhon\Calendar\Exceptions\MultipleSchedulingsException;
+use Comhon\Calendar\Exceptions\NotScheduledException;
+use Comhon\Calendar\Exceptions\SchedulingInProgressException;
 use Comhon\Calendar\Models\Event;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -88,17 +94,17 @@ class SchedulableService
     public function schedule(SchedulableInterface $schedulable, CarbonInterface $startAt, CarbonInterface $endAt, Model $creator): Event
     {
         if (! $schedulable instanceof Model) {
-            throw new \Exception('$schedulable must be instance of eloquent Model');
+            throw InvalidSchedulableException::notEloquentModel($schedulable);
         }
         if ($endAt <= $startAt) {
-            throw new \Exception('$endAt must be after $startAt');
+            throw InvalidPeriodException::endNotAfterStart($startAt, $endAt);
         }
 
         $lock = Cache::lock("schedule_event_{$schedulable->getKey()}_{$schedulable->getTable()}", 10);
         $event = $lock->get(function () use ($schedulable, $startAt, $endAt, $creator) {
             $query = $this->eventService->getSchedulableEventsQuery($schedulable);
             if ($query->count()) {
-                throw new \Exception('Schedulable already has scheduling');
+                throw AlreadyScheduledException::forSchedulable($schedulable);
             }
             $event = new Event([
                 'start_at' => $startAt->copy()->tz('UTC'),
@@ -112,7 +118,7 @@ class SchedulableService
             return $event;
         });
         if (! $event) {
-            throw new \Exception('already scheduling');
+            throw SchedulingInProgressException::forSchedulable($schedulable);
         }
 
         return $event;
@@ -123,10 +129,10 @@ class SchedulableService
         $query = $this->eventService->getSchedulableEventsQuery($schedulable);
         $count = $query->count();
         if ($count == 0) {
-            throw new \Exception('schedulable has no scheduling');
+            throw NotScheduledException::forSchedulable($schedulable);
         }
         if ($count > 1) {
-            throw new \Exception('cannot reschedule schedulable with several schedulings');
+            throw MultipleSchedulingsException::forSchedulable($schedulable);
         }
         $this->eventService->reschedule($query->firstOrFail(), $startAt, $endAt);
     }

@@ -11,6 +11,12 @@ use Carbon\CarbonImmutable;
 use Comhon\Calendar\Enums\EventSelection;
 use Comhon\Calendar\Events\ParticipantsAttached;
 use Comhon\Calendar\Events\ParticipantsDetached;
+use Comhon\Calendar\Exceptions\AlreadyScheduledException;
+use Comhon\Calendar\Exceptions\InvalidPeriodException;
+use Comhon\Calendar\Exceptions\InvalidSchedulableException;
+use Comhon\Calendar\Exceptions\MultipleSchedulingsException;
+use Comhon\Calendar\Exceptions\NotScheduledException;
+use Comhon\Calendar\Exceptions\SchedulingInProgressException;
 use Comhon\Calendar\Models\Event;
 use Comhon\Calendar\Services\SchedulableService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -278,7 +284,8 @@ class SchedulableTest extends TestCase
         $endAt = Carbon::now()->addHour()->setMicro(0);
         $creator = User::factory()->create();
 
-        $this->expectExceptionMessage('Schedulable already has scheduling');
+        $this->expectException(AlreadyScheduledException::class);
+        $this->expectExceptionMessage('is already scheduled');
         app(SchedulableService::class)->schedule($schedulable, $startAt, $endAt, $creator);
     }
 
@@ -290,7 +297,8 @@ class SchedulableTest extends TestCase
         $endAt = Carbon::now()->addHour()->setMicro(0);
         $creator = User::factory()->create();
 
-        $this->expectExceptionMessage('already scheduling');
+        $this->expectException(SchedulingInProgressException::class);
+        $this->expectExceptionMessage('is being scheduled by another process');
         $aquired = Cache::lock("schedule_event_{$schedulable->getKey()}_{$schedulable->getTable()}", 1)->get(
             fn () => app(SchedulableService::class)->schedule($schedulable, $startAt, $endAt, $creator)
         );
@@ -304,7 +312,8 @@ class SchedulableTest extends TestCase
         $endAt = Carbon::now()->addHour()->setMicro(0);
         $creator = User::factory()->create();
 
-        $this->expectExceptionMessage('$schedulable must be instance of eloquent Model');
+        $this->expectException(InvalidSchedulableException::class);
+        $this->expectExceptionMessage('must be an Eloquent model');
         app(SchedulableService::class)->schedule(new BadSchedulable, $startAt, $endAt, $creator);
     }
 
@@ -316,7 +325,8 @@ class SchedulableTest extends TestCase
         $endAt = Carbon::now()->addMinute()->setMicro(0);
         $creator = User::factory()->create();
 
-        $this->expectExceptionMessage('$endAt must be after $startAt');
+        $this->expectException(InvalidPeriodException::class);
+        $this->expectExceptionMessage('must be after start date');
         app(SchedulableService::class)->schedule($schedulable, $startAt, $endAt, $creator);
     }
 
@@ -342,7 +352,8 @@ class SchedulableTest extends TestCase
         $startAt = Carbon::now()->addMonth()->addMinute()->setMicro(0);
         $endAt = Carbon::now()->addMonth()->addHour()->setMicro(0);
 
-        $this->expectExceptionMessage('schedulable has no scheduling');
+        $this->expectException(NotScheduledException::class);
+        $this->expectExceptionMessage('has no scheduled event');
         app(SchedulableService::class)->reschedule($schedulable, $startAt, $endAt);
     }
 
@@ -356,7 +367,8 @@ class SchedulableTest extends TestCase
         $startAt = Carbon::now()->addMonth()->addMinute()->setMicro(0);
         $endAt = Carbon::now()->addMonth()->addHour()->setMicro(0);
 
-        $this->expectExceptionMessage('cannot reschedule schedulable with several schedulings');
+        $this->expectException(MultipleSchedulingsException::class);
+        $this->expectExceptionMessage('has several scheduled events');
         app(SchedulableService::class)->reschedule($schedulable, $startAt, $endAt);
     }
 
