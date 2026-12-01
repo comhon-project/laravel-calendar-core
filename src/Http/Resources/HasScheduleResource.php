@@ -21,7 +21,7 @@ class HasScheduleResource extends JsonResource
             $array += $this->resource->getIdentity();
         }
         $array['pivot'] = $this->whenPivotLoaded('calendar_event_participants', function () {
-            return new EventParticipantResource($this->pivot);
+            return new EventParticipantResource($this->resource->pivot);
         });
 
         return $array;

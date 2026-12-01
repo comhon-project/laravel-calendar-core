@@ -180,6 +180,35 @@ class SchedulableSerieTest extends TestCase
         $this->assertEquals(2, Event::withTrashed()->count());
     }
 
+    public function test_delete_events_from_observer_on_force_delete()
+    {
+        $training = TrainingProgram::factory()
+            ->has(TrainingSession::factory()->has(Event::factory([
+                'start_at' => Carbon::now()->subDays(2),
+                'end_at' => Carbon::now()->subDay(),
+            ]), 'event'), 'sessions')
+            ->has(TrainingSession::factory()->has(Event::factory(), 'event'), 'sessions')
+            ->has(TrainingSession::factory(['deleted_at' => Carbon::now()])->has(Event::factory(), 'event'), 'sessions')
+            ->create();
+        $otherEvent = $this->getTrainingWithSessions()->sessions->first()->event;
+
+        $training->forceDelete();
+
+        $this->assertEquals(2, Event::withTrashed()->count());
+        $this->assertNotNull(Event::find($otherEvent->id));
+        $this->assertEquals(0, Event::withTrashed()->whereIn('schedulable_id', TrainingSession::withTrashed()->where('training_program_id', $training->id)->select('id'))->count());
+    }
+
+    public function test_delete_events_from_observer_on_force_delete_after_soft_delete()
+    {
+        $training = $this->getTrainingWithSessions();
+
+        $training->delete();
+        $training->forceDelete();
+
+        $this->assertEquals(0, Event::withTrashed()->count());
+    }
+
     public function test_cancel_events_from_observer_schedulable_and_series()
     {
         $schedulable = new class extends TrainingProgram implements SchedulableInterface

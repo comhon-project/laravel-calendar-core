@@ -11,7 +11,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property int $creator_id
+ * @property Carbon $start_at
+ * @property Carbon $end_at
+ * @property int $duration
+ * @property string|null $cancellation_reason
+ * @property int|null $schedulable_id
+ * @property string|null $schedulable_type
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ */
 class Event extends Model
 {
     use HasFactory;
@@ -27,7 +42,7 @@ class Event extends Model
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [
         'name',

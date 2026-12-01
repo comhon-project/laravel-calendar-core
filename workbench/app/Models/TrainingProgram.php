@@ -21,7 +21,7 @@ class TrainingProgram extends Model implements SchedulableSeriesInterface
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [];
 

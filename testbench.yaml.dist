@@ -1,0 +1,2 @@
+providers:
+  - Comhon\Calendar\CalendarServiceProvider

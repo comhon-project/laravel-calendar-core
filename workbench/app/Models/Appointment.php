@@ -17,7 +17,7 @@ class Appointment extends Model implements SchedulableInterface
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [];
 

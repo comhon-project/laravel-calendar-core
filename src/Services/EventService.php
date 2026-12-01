@@ -16,11 +16,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class EventService
 {
+    /**
+     * @return Builder<Event>
+     */
     public function getSchedulableEventsQuery(
         SchedulableInterface $schedulable,
         ?CarbonInterface $from = null,
@@ -38,6 +42,9 @@ class EventService
         )->inPeriod($from, $to, $selection);
     }
 
+    /**
+     * @return Builder<Event>
+     */
     public function getSchedulableSerieEventsQuery(
         SchedulableSerie $schedulableSerie,
         ?CarbonInterface $from = null,
@@ -56,6 +63,7 @@ class EventService
 
     /**
      * @param  Carbon|null  $syncFrom  if specified, retrieve only events that have been attached after the given date
+     * @return Builder<Event>
      */
     public function getParticipantEventsQuery(
         Model $participant,
@@ -78,6 +86,7 @@ class EventService
      * Load participants count and participants (ordered by attachment date) on each given event,
      * in two queries whatever the number of events.
      *
+     * @param  Collection<int, Event>|Event  $events
      * @param  int|null  $limit  maximum number of participants loaded on each event, null to load all of them
      * @param  array  $columns  participant columns to select
      */
@@ -96,7 +105,7 @@ class EventService
         $columns = array_map(fn ($column) => "$participantTable.$column", $columns);
 
         $collection->load([
-            'participants' => function (BelongsToMany $query) use ($columns, $pivotTable, $limit) {
+            'participants' => function (Relation $query) use ($columns, $pivotTable, $limit) {
                 $query->select($columns)
                     ->orderBy("$pivotTable.created_at")
                     ->orderBy("$pivotTable.participant_id");
@@ -140,6 +149,7 @@ class EventService
     /**
      * attach given participants (keep unreferenced participants).
      *
+     * @param  Builder<Event>  $eventQuery
      * @return Collection participants who have actually been attached.
      */
     public function syncParticipantsFromQuery(
@@ -183,6 +193,9 @@ class EventService
         return collect($participantIds)->intersect($toDetach->pluck($participantKeyName))->values();
     }
 
+    /**
+     * @param  Builder<Event>  $eventQuery
+     */
     public function detachParticipantsFromQuery(Builder $eventQuery, array|Collection $participantIds)
     {
         $detached = collect();

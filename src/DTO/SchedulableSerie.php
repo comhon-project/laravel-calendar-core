@@ -9,9 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class SchedulableSerie
 {
     /**
+     * @var SchedulableSeriesInterface&Model
+     */
+    private SchedulableSeriesInterface $model;
+
+    /**
      * @param  string  $serie  a HasMany relationship name callable from $model
      */
-    public function __construct(private SchedulableSeriesInterface $model, private string $serie)
+    public function __construct(SchedulableSeriesInterface $model, private string $serie)
     {
         if (! in_array($serie, $model->series())) {
             throw new \Exception('$serie is not registered as serie');
@@ -19,13 +24,14 @@ class SchedulableSerie
         if (! $model instanceof Model) {
             throw new \Exception('$model must be instance of eloquent Model');
         }
-        if (! method_exists($model, $this->serie) || ! $this->model->{$this->serie}() instanceof HasMany) {
+        if (! method_exists($model, $this->serie) || ! $model->{$this->serie}() instanceof HasMany) {
             throw new \Exception('$serie must be a HasMany relationship name');
         }
+        $this->model = $model;
     }
 
     /**
-     * @return SchedulableSeriesInterface|Model
+     * @return SchedulableSeriesInterface&Model
      */
     public function getModel(): SchedulableSeriesInterface
     {

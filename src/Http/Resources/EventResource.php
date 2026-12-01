@@ -2,10 +2,14 @@
 
 namespace Comhon\Calendar\Http\Resources;
 
+use Comhon\Calendar\Models\Event;
 use Comhon\MorphedModelExporter\Facades\MorphedModelExporter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin Event
+ */
 class EventResource extends JsonResource
 {
     /**
@@ -40,7 +44,7 @@ class EventResource extends JsonResource
             'updated_at' => $this->updated_at,
             'deleted_at' => $this->deleted_at,
             'pivot' => $this->whenPivotLoaded('calendar_event_participants', function () {
-                return new EventParticipantResource($this->pivot);
+                return new EventParticipantResource($this->resource->pivot);
             }),
         ];
     }

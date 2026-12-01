@@ -2,9 +2,13 @@
 
 namespace Comhon\Calendar\Http\Resources;
 
+use Comhon\Calendar\Models\EventParticipant;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin EventParticipant
+ */
 class EventParticipantResource extends JsonResource
 {
     /**

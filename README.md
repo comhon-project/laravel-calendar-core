@@ -320,6 +320,11 @@ $trainingProgram->delete();
 // all associated events have been automatically canceled.
 ```
 
+-   On a soft delete, only events not finished yet are canceled. Past events are kept as history.
+-   On a hard delete (`forceDelete()` or model without `SoftDeletes`), all events (past, upcoming and already canceled) are permanently deleted.
+-   Restoring a soft deleted model does not restore its canceled events.
+-   Mass deletions (`Model::query()->delete()`) don't fire model events, so the observer is not triggered.
+
 ## Testing
 
 ```bash

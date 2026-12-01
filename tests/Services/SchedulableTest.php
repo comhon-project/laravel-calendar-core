@@ -180,6 +180,49 @@ class SchedulableTest extends TestCase
         $this->assertNotNull(Event::withTrashed()->find($eventTwo->id));
     }
 
+    public function test_cancel_events_from_observer_keeps_past_events_on_soft_delete()
+    {
+        /** @var TrainingProgramSimple $schedulable */
+        $schedulable = TrainingProgramSimple::factory()
+            ->has(Event::factory(['start_at' => Carbon::now()->subDays(2), 'end_at' => Carbon::now()->subDay()]), 'events')
+            ->has(Event::factory(), 'events')
+            ->create();
+
+        $schedulable->delete();
+
+        $this->assertEquals(1, Event::count());
+        $this->assertEquals(2, Event::withTrashed()->count());
+    }
+
+    public function test_delete_events_from_observer_on_force_delete()
+    {
+        /** @var TrainingProgramSimple $schedulable */
+        $schedulable = TrainingProgramSimple::factory()
+            ->has(Event::factory(['start_at' => Carbon::now()->subDays(2), 'end_at' => Carbon::now()->subDay()]), 'events')
+            ->has(Event::factory(), 'events')
+            ->has(Event::factory(['deleted_at' => Carbon::now()]), 'events')
+            ->create();
+        $otherEvent = TrainingProgramSimple::factory()->has(Event::factory(), 'events')->create()->events->first();
+
+        $schedulable->forceDelete();
+
+        $this->assertEquals([$otherEvent->id], Event::withTrashed()->pluck('id')->all());
+    }
+
+    public function test_delete_events_from_observer_on_force_delete_after_soft_delete()
+    {
+        /** @var TrainingProgramSimple $schedulable */
+        $schedulable = TrainingProgramSimple::factory()
+            ->has(Event::factory(['start_at' => Carbon::now()->subDays(2), 'end_at' => Carbon::now()->subDay()]), 'events')
+            ->has(Event::factory(), 'events')
+            ->create();
+
+        $schedulable->delete();
+        $schedulable->forceDelete();
+
+        $this->assertEquals(0, Event::withTrashed()->count());
+    }
+
     public function test_schedule_event_success()
     {
         /** @var TrainingSession $schedulable */
