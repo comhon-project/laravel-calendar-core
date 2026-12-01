@@ -17,12 +17,12 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $name
- * @property int $creator_id
+ * @property int|string $creator_id
  * @property Carbon $start_at
  * @property Carbon $end_at
  * @property int $duration
  * @property string|null $cancellation_reason
- * @property int|null $schedulable_id
+ * @property int|string|null $schedulable_id
  * @property string|null $schedulable_type
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

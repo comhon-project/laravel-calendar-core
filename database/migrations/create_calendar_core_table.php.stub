@@ -1,7 +1,10 @@
 <?php
 
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\ForeignKeyDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -10,31 +13,36 @@ return new class extends Migration
     public function up()
     {
         Schema::create('calendar_events', function (Blueprint $table) {
-            $creatorClass = config('calendar-core.creator_model');
             $table->id();
             $table->string('name', 255);
-            $table->foreignId('creator_id')->constrained((new $creatorClass)->getTable());
+            $this->addForeignKeyFor($table, 'creator_id', config('calendar-core.creator_model'));
             $table->timestamp('start_at')->useCurrent();
             $table->timestamp('end_at')->useCurrent();
             $this->addGeneratedDuration($table);
             $table->string('cancellation_reason', 255)->nullable();
-            $table->foreignId('schedulable_id')->nullable();
-            $table->string('schedulable_type')->nullable();
+            $table->nullableMorphs('schedulable');
             $table->timestamps();
             $table->softDeletes();
 
-            $table->index(['schedulable_id', 'schedulable_type']);
+            $table->index('creator_id');
+            $table->index(['start_at', 'end_at']);
         });
         Schema::create('calendar_event_participants', function (Blueprint $table) {
-            $participantClass = config('calendar-core.participant_model');
-            $table->foreignId('participant_id')->constrained((new $participantClass)->getTable())->cascadeOnDelete();
+            $this->addForeignKeyFor($table, 'participant_id', config('calendar-core.participant_model'))->cascadeOnDelete();
             $table->foreignId('event_id')->constrained('calendar_events')->cascadeOnDelete();
             $table->boolean('accepted')->nullable();
             $table->timestamp('accept_choice_at')->nullable();
             $table->timestamps();
 
             $table->primary(['event_id', 'participant_id']);
+            $table->index(['participant_id', 'event_id']);
         });
+    }
+
+    public function down()
+    {
+        Schema::dropIfExists('calendar_event_participants');
+        Schema::dropIfExists('calendar_events');
     }
 
     private function addGeneratedDuration(Blueprint $table)
@@ -53,5 +61,23 @@ return new class extends Migration
         $table->integer('duration')
             ->storedAs($expression)
             ->comment('Duration in minutes between end_at and start_at');
+    }
+
+    /**
+     * Add a column matching the key type of the given model (int, uuid, ulid or string) and its foreign key.
+     */
+    private function addForeignKeyFor(Blueprint $table, string $column, string $modelClass): ForeignKeyDefinition
+    {
+        $model = new $modelClass;
+        $traits = class_uses_recursive($model);
+
+        match (true) {
+            $model->getKeyType() === 'int' => $table->unsignedBigInteger($column),
+            in_array(HasUlids::class, $traits, true) => $table->ulid($column),
+            in_array(HasUuids::class, $traits, true) => $table->uuid($column),
+            default => $table->string($column),
+        };
+
+        return $table->foreign($column)->references($model->getKeyName())->on($model->getTable());
     }
 };

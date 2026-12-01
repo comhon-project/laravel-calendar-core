@@ -45,6 +45,8 @@ php artisan vendor:publish --tag="calendar-core-config"
 
 Warning! Before running migration, make sure that `participant_model` and `creator_model` configurations are correct. Otherwise, the migration may define wrong foreign key constraints.
 
+The `creator_id` and `participant_id` columns follow the key type of these models (integer, UUID with `HasUuids`, ULID with `HasUlids`, or string). The `schedulable` morph columns follow Laravel's default morph key type: if your schedulable models use UUID or ULID keys, call `Schema::morphUsingUuids()` or `Schema::morphUsingUlids()` (for example in a service provider) before running the migration.
+
 You can publish and run the migrations with:
 
 ```bash

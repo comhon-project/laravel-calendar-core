@@ -42,5 +42,14 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
         });
+        Schema::create('uuid_users', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->string('name');
+            $table->timestamps();
+        });
+        Schema::create('ulid_appointments', function (Blueprint $table) {
+            $table->ulid('id')->primary();
+            $table->timestamps();
+        });
     }
 };
