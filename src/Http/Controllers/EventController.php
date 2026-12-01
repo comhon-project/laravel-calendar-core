@@ -34,8 +34,12 @@ class EventController extends Controller
     {
         $participantClass = $this->verifyIsHasScheduleInterface('calendar-core.participant_model');
         $validated = $request->validate([
-            'participant_ids' => $this->getParticipantIdsRules($participantClass, true),
-            ...$this->getBaseScopeValidation(),
+            'participant_ids' => $this->getParticipantIdsRules(
+                $participantClass,
+                true,
+                config('calendar-core.api.max_listed_participants')
+            ),
+            ...$this->getBaseScopeValidation($request),
             'embed_schedulable' => ['boolean'],
             'context' => ['nullable', 'string', 'max:255'],
             'embed_participants' => ['boolean'],
@@ -81,7 +85,7 @@ class EventController extends Controller
         $this->authorize('view-user-events', [Event::class, $user]);
 
         $validated = $request->validate([
-            ...$this->getBaseScopeValidation(),
+            ...$this->getBaseScopeValidation($request),
             'include_as_creator' => ['boolean'],
             'embed_schedulable' => ['boolean'],
             'context' => ['nullable', 'string', 'max:255'],
@@ -119,13 +123,23 @@ class EventController extends Controller
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
-    private function getBaseScopeValidation(): array
+    private function getBaseScopeValidation(Request $request): array
     {
+        $toRules = ['bail', 'required', 'date', 'after_or_equal:from'];
+        $maxDays = config('calendar-core.api.max_period_days');
+        if ($maxDays !== null) {
+            $toRules[] = function (string $attribute, mixed $value, Closure $fail) use ($request, $maxDays) {
+                if (Carbon::parse($request->string('from')->toString())->addDays((int) $maxDays)->lt(Carbon::parse((string) $value))) {
+                    $fail(__('the period must not exceed :days days', ['days' => $maxDays]));
+                }
+            };
+        }
+
         return [
             'from' => ['required', 'date'],
-            'to' => ['required', 'date', 'after_or_equal:from'],
+            'to' => $toRules,
             'types' => ['nullable', 'array'],
             'types.*' => ['nullable', 'string'],
         ];
@@ -367,14 +381,16 @@ class EventController extends Controller
      * @param  class-string<Model>  $modelClass
      * @return array<int, mixed>
      */
-    private function getParticipantIdsRules(string $modelClass, bool $required = false): array
+    private function getParticipantIdsRules(string $modelClass, bool $required = false, ?int $max = null): array
     {
         $key = (new $modelClass)->getKeyName();
+        $rules = ['bail', $required ? 'required' : 'nullable', 'array'];
+        if ($max !== null) {
+            $rules[] = 'max:'.$max;
+        }
 
         return [
-            'bail',
-            $required ? 'required' : 'nullable',
-            'array',
+            ...$rules,
             function (string $attribute, mixed $value, Closure $fail) {
                 foreach ($value as $element) {
                     if (! is_scalar($element)) {

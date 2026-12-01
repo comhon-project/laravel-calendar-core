@@ -399,6 +399,75 @@ class EventTest extends TestCase
             ->assertJsonValidationErrorFor('to');
     }
 
+    #[DataProvider('providerPeriodLimit')]
+    public function test_list_events_period_limit(?int $maxDays, int $days, bool $valid)
+    {
+        config()->set('calendar-core.api.max_period_days', $maxDays);
+        $consumer = User::factory()->hasConsumerAbility()->create();
+        $from = Carbon::now();
+
+        $params = http_build_query([
+            'participant_ids' => [$consumer->id],
+            'from' => $from->toIsoString(),
+            'to' => $from->copy()->addDays($days)->toIsoString(),
+        ]);
+        $response = $this->actingAs($consumer)->getJson("api/events?{$params}");
+
+        $valid
+            ? $response->assertOk()
+            : $response->assertUnprocessable()->assertJsonValidationErrors(['to' => 'the period must not exceed 366 days']);
+    }
+
+    public static function providerPeriodLimit(): array
+    {
+        return [
+            [366, 366, true],
+            [366, 367, false],
+            [null, 1000, true],
+        ];
+    }
+
+    public function test_list_auth_user_events_with_too_long_period_unprocessable()
+    {
+        config()->set('calendar-core.api.max_period_days', 7);
+        $consumer = User::factory()->hasConsumerAbility()->create();
+
+        $params = http_build_query([
+            'from' => Carbon::now()->toIsoString(),
+            'to' => Carbon::now()->addDays(8)->toIsoString(),
+        ]);
+        $this->actingAs($consumer)->getJson("api/user/events?{$params}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['to' => 'the period must not exceed 7 days']);
+    }
+
+    #[DataProvider('providerListedParticipantsLimit')]
+    public function test_list_events_listed_participants_limit(?int $max, bool $valid)
+    {
+        config()->set('calendar-core.api.max_listed_participants', $max);
+        $consumer = User::factory()->hasConsumerAbility()->create();
+
+        $params = http_build_query([
+            'participant_ids' => User::factory(3)->create()->pluck('id')->all(),
+            'from' => Carbon::now()->subDay()->toIsoString(),
+            'to' => Carbon::now()->addDay()->toIsoString(),
+        ]);
+        $response = $this->actingAs($consumer)->getJson("api/events?{$params}");
+
+        $valid
+            ? $response->assertOk()
+            : $response->assertUnprocessable()->assertJsonValidationErrorFor('participant_ids');
+    }
+
+    public static function providerListedParticipantsLimit(): array
+    {
+        return [
+            [3, true],
+            [2, false],
+            [null, true],
+        ];
+    }
+
     public function test_sync_participant_event_with_participant_ids_not_array_unprocessable()
     {
         $event = Event::factory()->create();

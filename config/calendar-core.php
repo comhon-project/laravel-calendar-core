@@ -48,6 +48,19 @@ return [
          | set to null to embed all participants.
          */
         'embed_participants_limit' => 10,
+
+        /*
+         | maximum number of days between `from` and `to` when listing events.
+         | null means no limit, setting one is recommended to keep responses bounded.
+         */
+        'max_period_days' => null,
+
+        /*
+         | maximum number of participants whose events are listed in a single request
+         | (`participant_ids` of the events listing).
+         | null means no limit, setting one is recommended to keep responses bounded.
+         */
+        'max_listed_participants' => null,
     ],
 
     /*

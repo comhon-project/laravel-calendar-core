@@ -214,6 +214,8 @@ All API routes are defined [here](https://github.com/comhon-project/laravel-cale
 
 `GET /events` returns one entry per participation: an event shared by several requested participants is returned once per participant, each with its own participation status (`pivot`).
 
+By default, events listings accept any period and any number of participants. To keep responses bounded, it is recommended to set the config `api.max_period_days` (maximum number of days between `from` and `to`) and the config `api.max_listed_participants` (maximum number of `participant_ids` of `GET /events`).
+
 #### Participants Scoper
 
 When you use routes that involve participants, you may want to scope allowed paricipants that may be synchronized on an event. To do so, you just have to register a class in the container that implements `ParticipantScoperInterface`.
