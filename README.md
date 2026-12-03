@@ -206,6 +206,8 @@ Note: If you update any api config, don't forget to reset routes cache.
 
 You can use built API routes to interact with events. If you have some particular behavior, you can use dispatched events to process some actions. if you use built API routes you can define if you want to use laravel policies, if so, you can publish prebuilt policy files and fill it as you wish.
 
+Warning! Without policies, the API performs no access control: any user passing the configured middlewares can access and modify all events. Enable `use_policies` (with the published policy or your own policy registered for `Event`), protect routes with middlewares, or build your own routes using provided services.
+
 Before using Built API routes, defined `participant_model` config MUST be a class that implement `HasScheduleInterface`. You may use `HasScheduleTrait` in your participant model so you don't have to define `events` relationship yourself.
 
 The event creator is always exported with its key, plus its identity if `creator_model` implements `HasIdentityInterface`.

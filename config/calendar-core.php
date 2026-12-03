@@ -66,6 +66,8 @@ return [
     /*
      | if you want to define user access using policies, set this config to true.
      | don't forget to publish policies in your project in order to use policies.
+     | Warning! without policies, the API performs no access control:
+     | any user passing the configured middlewares can access and modify all events.
      */
     'use_policies' => false,
 ];
