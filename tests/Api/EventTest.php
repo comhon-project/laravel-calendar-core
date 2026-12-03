@@ -1317,7 +1317,8 @@ class EventTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)->postJson("api/events/{$event->id}/accept", ['accept' => true])
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertExactJson(['message' => 'This action is unauthorized.']);
     }
 
     public function test_accept_finished_event_success()

@@ -9,6 +9,7 @@ use Comhon\Calendar\Contracts\HasIdentityInterface;
 use Comhon\Calendar\Contracts\HasScheduleInterface;
 use Comhon\Calendar\Contracts\ParticipantScoperInterface;
 use Comhon\Calendar\Exceptions\InvalidConfigurationException;
+use Comhon\Calendar\Exceptions\NotParticipantException;
 use Comhon\Calendar\Http\Resources\EventResource;
 use Comhon\Calendar\Http\Resources\HasScheduleResource;
 use Comhon\Calendar\Models\Event;
@@ -303,11 +304,11 @@ class EventController extends Controller
         $validated = $request->validate([
             'accept' => ['required', 'boolean'],
         ]);
-        if (! $event->participants()->whereKey($participant->getKey())->exists()) {
-            throw new AuthorizationException;
+        try {
+            $eventService->setParticipationStatus($event, $participant, $validated['accept']);
+        } catch (NotParticipantException $e) {
+            throw new AuthorizationException(previous: $e);
         }
-
-        $eventService->setParticipationStatus($event, $participant, $validated['accept']);
 
         return response(null, 204);
     }

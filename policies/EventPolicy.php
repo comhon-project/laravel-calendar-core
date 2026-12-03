@@ -85,6 +85,6 @@ class EventPolicy
      */
     public function accept(User $user, Event $event, Model $participant): bool
     {
-        return $user->is($participant) && $event->participants()->whereKey($participant->getKey())->exists();
+        return $user->is($participant);
     }
 }
