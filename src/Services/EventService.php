@@ -253,15 +253,25 @@ class EventService
     }
 
     /**
+     * Mass update: no event is dispatched.
+     *
      * @param  Builder<Event>  $eventQuery
      */
     public function setParticipationStatusFromQuery(Builder $eventQuery, Model $participant, bool $accept): void
     {
-        DB::table('calendar_event_participants')->where('participant_id', $participant->getKey())
-            ->whereIn('event_id', $eventQuery->select('id'))
+        $relation = (new Event)->participants();
+        $now = Carbon::now();
+
+        $relation->newPivotStatement()
+            ->where($relation->getRelatedPivotKeyName(), $participant->getKey())
+            ->whereIn(
+                $relation->getForeignPivotKeyName(),
+                (clone $eventQuery)->select($eventQuery->getModel()->getQualifiedKeyName())
+            )
             ->update([
                 'accepted' => $accept,
-                'accept_choice_at' => Carbon::now(),
+                'accept_choice_at' => $now,
+                $relation->updatedAt() => $now,
             ]);
     }
 

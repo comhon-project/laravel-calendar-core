@@ -169,6 +169,8 @@ When using `EventService` directly, events are dispatched for each previous ment
 
 All events are dispatched inside a transaction so if you want a listener to be executed after the database commit your listener should implements `ShouldHandleEventsAfterCommit` or `ShouldQueueAfterCommit`.
 
+Mass operations don't dispatch any event: `EventService` methods ending with `FromQuery`, and `SchedulableService` / `SchedulableSerieService` methods (which rely on them).
+
 ### Schedulable Service
 
 Schedulable service permit to manage events directly from your Schedulable model. to instanciate the `SchedulableService` you should use [laravel container](https://laravel.com/docs/11.x/container) and Dependency injection.

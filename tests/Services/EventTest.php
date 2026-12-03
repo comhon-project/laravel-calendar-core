@@ -339,6 +339,24 @@ class EventTest extends TestCase
         app(EventService::class)->setParticipationStatus($event, $user, true);
     }
 
+    public function test_set_participation_status_from_query()
+    {
+        $event = Event::factory()->create();
+        $user = User::factory()->create();
+        Carbon::setTestNow(Carbon::now()->subDay());
+        $user->events()->attach($event);
+        Carbon::setTestNow();
+
+        $query = Event::query()->whereKey($event->id);
+        app(EventService::class)->setParticipationStatusFromQuery($query, $user, true);
+
+        $pivot = $event->participants()->first()->pivot;
+        $this->assertTrue($pivot->accepted);
+        $this->assertEquals($pivot->accept_choice_at, $pivot->updated_at);
+        $this->assertTrue($pivot->updated_at->gt($pivot->created_at));
+        $this->assertNull($query->getQuery()->columns, 'given query must not be modified');
+    }
+
     public function test_set_participation_status_never_attaches_participant()
     {
         $event = Event::factory()->create();
