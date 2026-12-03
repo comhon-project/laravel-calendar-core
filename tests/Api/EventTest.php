@@ -8,6 +8,7 @@ use App\Models\TrainingSession;
 use App\Models\User;
 use App\Models\UserWithComputedIdentity;
 use App\Models\UserWithoutKeyIdentity;
+use App\Models\UserWithoutSchedule;
 use App\Services\ContextAuthorizerConsumer;
 use App\Services\ParticipantScoperAll;
 use App\Services\ParticipantScoperAuth;
@@ -15,7 +16,6 @@ use Carbon\Carbon;
 use Comhon\Calendar\Contracts\ContextAuthorizerInterface;
 use Comhon\Calendar\Contracts\ParticipantScoperInterface;
 use Comhon\Calendar\Exceptions\InvalidConfigurationException;
-use Comhon\Calendar\Http\Controllers\EventController;
 use Comhon\Calendar\Models\Event;
 use Illuminate\Foundation\Auth\User as AuthUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -1656,28 +1656,34 @@ class EventTest extends TestCase
         $this->assertEquals(0, $event->participants()->count());
     }
 
-    public function test_verify_user_has_schedule_interface()
+    public function test_list_user_events_with_participant_model_without_schedule_interface()
     {
+        config(['calendar-core.participant_model' => UserWithoutSchedule::class]);
+        $user = User::factory()->create();
+
+        $this->withoutExceptionHandling();
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage('must implement HasScheduleInterface');
-        (new EventController)->verifyUserHasScheduleInterface(Event::factory()->create());
+        $this->actingAs($user)->getJson("api/users/{$user->id}/events");
     }
 
-    public function test_verify_same_table()
+    public function test_list_auth_user_events_with_participant_model_on_other_table()
     {
         config(['calendar-core.participant_model' => Event::class]);
 
+        $this->withoutExceptionHandling();
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage('Config [calendar-core.participant_model] targets table');
-        (new EventController)->verifySameTable('calendar-core.participant_model', User::factory()->create());
+        $this->actingAs(User::factory()->create())->getJson('api/user/events');
     }
 
-    public function test_verify_is_has_schedule_interface()
+    public function test_list_events_with_participant_model_not_has_schedule()
     {
-        config(['calendar-core.creator_model' => Event::class]);
+        config(['calendar-core.participant_model' => Event::class]);
 
+        $this->withoutExceptionHandling();
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('Config [calendar-core.creator_model] must be an Eloquent model implementing HasScheduleInterface');
-        (new EventController)->verifyIsHasScheduleInterface('calendar-core.creator_model');
+        $this->expectExceptionMessage('Config [calendar-core.participant_model] must be an Eloquent model implementing HasScheduleInterface');
+        $this->actingAs(User::factory()->hasConsumerAbility()->create())->getJson('api/events');
     }
 }

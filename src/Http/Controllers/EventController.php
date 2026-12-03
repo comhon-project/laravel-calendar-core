@@ -455,7 +455,7 @@ class EventController extends Controller
         ]);
     }
 
-    public function verifySameTable(string $configClassKey, Model $authUser): void
+    private function verifySameTable(string $configClassKey, Model $authUser): void
     {
         $expectedTable = app(config($configClassKey))->getTable();
         if ($expectedTable != $authUser->getTable()) {
@@ -466,7 +466,7 @@ class EventController extends Controller
     /**
      * @return class-string<Model&HasScheduleInterface>
      */
-    public function verifyIsHasScheduleInterface(string $configClassKey): string
+    private function verifyIsHasScheduleInterface(string $configClassKey): string
     {
         $configClass = config($configClassKey);
         if (! is_string($configClass) || ! is_subclass_of($configClass, Model::class) || ! is_subclass_of($configClass, HasScheduleInterface::class)) {
@@ -476,7 +476,7 @@ class EventController extends Controller
         return $configClass;
     }
 
-    public function verifyUserHasScheduleInterface(object $user): void
+    private function verifyUserHasScheduleInterface(object $user): void
     {
         if (! $user instanceof HasScheduleInterface) {
             throw InvalidConfigurationException::userNotHasSchedule($user);
