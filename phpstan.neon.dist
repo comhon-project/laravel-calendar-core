@@ -11,7 +11,7 @@ parameters:
         - database
         - workbench/app
     excludePaths:
-        - workbench/app/Policies
+        - workbench/app/Policies (?)
     tmpDir: build/phpstan
     databaseMigrationsPath:
         - workbench/database/Migrations
