@@ -150,6 +150,8 @@ class TrainingProgram extends Model implements SchedulableSeriesInterface
 
 The object `SchedulableSerie` is a wrapper that contains a Schedulable Series model and a relationship name. It permits transferring data conveniently by manipulating only one objet.
 
+Note on naming: *Serie* (singular, e.g. `SchedulableSerie`, `SchedulableSerieService`) always refers to one series of events, while *Series* (plural, e.g. `SchedulableSeriesInterface`, `series()`) refers to a model owning several of them.
+
 ## Usage
 
 ### Event Service
