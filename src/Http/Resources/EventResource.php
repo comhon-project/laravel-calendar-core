@@ -43,6 +43,7 @@ class EventResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'deleted_at' => $this->deleted_at,
+            'cancellation_reason' => $this->cancellation_reason,
             'pivot' => $this->whenPivotLoaded('calendar_event_participants', function () {
                 return new EventParticipantResource($this->resource->pivot);
             }),

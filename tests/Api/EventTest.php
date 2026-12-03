@@ -84,6 +84,7 @@ class EventTest extends TestCase
                         'created_at',
                         'updated_at',
                         'deleted_at',
+                        'cancellation_reason',
                         'pivot' => [
                             'participant_id',
                             'accepted',
@@ -662,6 +663,7 @@ class EventTest extends TestCase
                         'created_at',
                         'updated_at',
                         'deleted_at',
+                        'cancellation_reason',
                         'pivot' => [
                             'participant_id',
                             'accepted',
@@ -870,6 +872,7 @@ class EventTest extends TestCase
                         'created_at',
                         'updated_at',
                         'deleted_at',
+                        'cancellation_reason',
                     ],
                 ],
             ])->assertJsonPath('data.0.pivot.participant_id', $consumer->id)
@@ -911,6 +914,7 @@ class EventTest extends TestCase
                         'created_at',
                         'updated_at',
                         'deleted_at',
+                        'cancellation_reason',
                     ],
                 ],
             ]);
@@ -968,6 +972,7 @@ class EventTest extends TestCase
                     'created_at' => $event->created_at->toIsoString(),
                     'updated_at' => $event->updated_at->toIsoString(),
                     'deleted_at' => $event->deleted_at,
+                    'cancellation_reason' => $event->cancellation_reason,
                 ],
             ]);
     }
