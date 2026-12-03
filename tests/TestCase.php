@@ -89,4 +89,14 @@ class TestCase extends Orchestra
             [true],
         ];
     }
+
+    protected function recreateCalendarTables(string $userClass): void
+    {
+        $migration = include __DIR__.'/../database/migrations/create_calendar_core_table.php.stub';
+        $migration->down();
+
+        config()->set('calendar-core.participant_model', $userClass);
+        config()->set('calendar-core.creator_model', $userClass);
+        $migration->up();
+    }
 }

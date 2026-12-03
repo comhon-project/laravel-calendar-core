@@ -3,6 +3,7 @@
 namespace Tests\Feature\Services;
 
 use App\Models\BadSchedulable;
+use App\Models\StringKeyUser;
 use App\Models\TrainingProgram;
 use App\Models\TrainingSession;
 use App\Models\User;
@@ -501,6 +502,41 @@ class EventTest extends TestCase
 
         $this->assertEmpty($detached->all());
         $this->assertCount(0, $event->refresh()->participants);
+    }
+
+    public function test_sync_and_detach_participants_from_query_keep_id_types()
+    {
+        $events = Event::factory(2)->create();
+        $ids = User::factory(2)->create()->pluck('id')->map(fn ($id) => (string) $id);
+        $query = Event::whereKey($events->pluck('id'));
+
+        $attached = app(EventService::class)->syncParticipantsFromQuery($query, $ids);
+        $this->assertSame($ids->all(), $attached->all());
+
+        $detached = app(EventService::class)->detachParticipantsFromQuery($query, $ids);
+        $this->assertSame($ids->all(), $detached->all());
+    }
+
+    public function test_sync_and_detach_participants_from_query_keep_distinct_string_keys()
+    {
+        $this->recreateCalendarTables(StringKeyUser::class);
+
+        $creator = StringKeyUser::create(['id' => 'creator', 'name' => 'creator']);
+        $ids = ['05', '5'];
+        foreach ($ids as $id) {
+            StringKeyUser::create(['id' => $id, 'name' => $id]);
+        }
+        $eventIds = collect([1, 2])->map(function () use ($creator) {
+            $event = new Event(['name' => 'event', 'start_at' => Carbon::now(), 'end_at' => Carbon::now()->addHour()]);
+            $event->creator()->associate($creator);
+            $event->save();
+
+            return $event->id;
+        });
+        $query = Event::whereKey($eventIds);
+
+        $this->assertSame($ids, app(EventService::class)->syncParticipantsFromQuery($query, $ids)->all());
+        $this->assertSame($ids, app(EventService::class)->detachParticipantsFromQuery($query, $ids)->all());
     }
 
     #[DataProvider('providerSelectionOperator')]

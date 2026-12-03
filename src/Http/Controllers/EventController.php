@@ -211,10 +211,12 @@ class EventController extends Controller
             $event->creator()->associate($authUser);
             $event->save();
 
-            if (count($validated['participants']['participant_ids'] ?? [])) {
+            /** @var array<int|string> $participantIds */
+            $participantIds = $validated['participants']['participant_ids'] ?? [];
+            if (count($participantIds)) {
                 $eventService->syncParticipants(
                     $event,
-                    $validated['participants']['participant_ids'],
+                    $participantIds,
                     $validated['participants']['accepted'] ?? false
                 );
             }
@@ -275,7 +277,9 @@ class EventController extends Controller
             'participant_ids' => $this->getParticipantIdsRules($participantClass, true),
         ]);
 
-        $eventService->syncParticipants($event, $validated['participant_ids'], $validated['accepted'] ?? false);
+        /** @var array<int|string> $participantIds */
+        $participantIds = $validated['participant_ids'];
+        $eventService->syncParticipants($event, $participantIds, $validated['accepted'] ?? false);
 
         return response(null, 204);
     }
@@ -289,7 +293,9 @@ class EventController extends Controller
             'participant_ids' => $this->getParticipantIdsRules($participantClass, true),
         ]);
 
-        $eventService->detachParticipants($event, $validated['participant_ids']);
+        /** @var array<int|string> $participantIds */
+        $participantIds = $validated['participant_ids'];
+        $eventService->detachParticipants($event, $participantIds);
 
         return response(null, 204);
     }

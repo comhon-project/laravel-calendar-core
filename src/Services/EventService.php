@@ -121,8 +121,10 @@ class EventService
     /**
      * attach given participants to event (keep existing participants unchanged).
      *
-     * @param  array<int|string>|Collection<int, int|string>  $participantIds
-     * @return Collection<int, int|string> participants who have actually been attached.
+     * @template TParticipantId of int|string
+     *
+     * @param  array<TParticipantId>|Collection<int, TParticipantId>  $participantIds
+     * @return Collection<int, TParticipantId> participants who have actually been attached.
      */
     public function syncParticipants(Event $event, array|Collection $participantIds, bool $accepted = false, bool $fireEvent = true): Collection
     {
@@ -154,9 +156,11 @@ class EventService
     /**
      * attach given participants (keep unreferenced participants).
      *
+     * @template TParticipantId of int|string
+     *
      * @param  Builder<Event>  $eventQuery
-     * @param  array<int|string>|Collection<int, int|string>  $participantIds
-     * @return Collection<int, int|string> participants who have actually been attached.
+     * @param  array<TParticipantId>|Collection<int, TParticipantId>  $participantIds
+     * @return Collection<int, TParticipantId> participants who have actually been attached.
      */
     public function syncParticipantsFromQuery(
         Builder $eventQuery,
@@ -168,9 +172,9 @@ class EventService
         DB::transaction(function () use ($eventQuery, $participantIds, $accepted, &$attached) {
             foreach ($eventQuery->lazyById() as $event) {
                 $attachedEvent = $this->syncParticipants($event, $participantIds, $accepted, false);
-                $attached = $attached->union($attachedEvent->flip());
+                $attached->push(...$attachedEvent);
             }
-            $attached = $attached->keys();
+            $attached = $attached->uniqueStrict()->values();
         });
 
         return $attached;
@@ -179,8 +183,10 @@ class EventService
     /**
      * detach given participants from event.
      *
-     * @param  array<int|string>|Collection<int, int|string>  $participantIds
-     * @return Collection<int, int|string> participants who have actually been detached.
+     * @template TParticipantId of int|string
+     *
+     * @param  array<TParticipantId>|Collection<int, TParticipantId>  $participantIds
+     * @return Collection<int, TParticipantId> participants who have actually been detached.
      */
     public function detachParticipants(Event $event, array|Collection $participantIds, bool $fireEvent = true): Collection
     {
@@ -201,9 +207,11 @@ class EventService
     }
 
     /**
+     * @template TParticipantId of int|string
+     *
      * @param  Builder<Event>  $eventQuery
-     * @param  array<int|string>|Collection<int, int|string>  $participantIds
-     * @return Collection<int, int|string>
+     * @param  array<TParticipantId>|Collection<int, TParticipantId>  $participantIds
+     * @return Collection<int, TParticipantId>
      */
     public function detachParticipantsFromQuery(Builder $eventQuery, array|Collection $participantIds): Collection
     {
@@ -212,9 +220,9 @@ class EventService
         DB::transaction(function () use ($eventQuery, $participantIds, &$detached) {
             foreach ($eventQuery->lazyById() as $event) {
                 $detachedEvent = $this->detachParticipants($event, $participantIds, false);
-                $detached = $detached->union($detachedEvent->flip());
+                $detached->push(...$detachedEvent);
             }
-            $detached = $detached->keys();
+            $detached = $detached->uniqueStrict()->values();
         });
 
         return $detached;

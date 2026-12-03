@@ -47,6 +47,11 @@ return new class extends Migration
             $table->string('name');
             $table->timestamps();
         });
+        Schema::create('string_key_users', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('name');
+            $table->timestamps();
+        });
         Schema::create('ulid_appointments', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->timestamps();

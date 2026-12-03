@@ -26,8 +26,10 @@ class SchedulableService
      *
      * by default (if $from is null), only events not finished yet (end_at greater than current datetime) are updated.
      *
-     * @param  array<int|string>|Collection<int, int|string>  $participantIds
-     * @return Collection<int, int|string> participants who have actually been attached.
+     * @template TParticipantId of int|string
+     *
+     * @param  array<TParticipantId>|Collection<int, TParticipantId>  $participantIds
+     * @return Collection<int, TParticipantId> participants who have actually been attached.
      */
     public function syncParticipants(
         SchedulableInterface $schedulable,
@@ -51,8 +53,10 @@ class SchedulableService
      *
      * by default (if $from is null), only events not finished yet (end_at greater than current datetime) are updated.
      *
-     * @param  array<int|string>|Collection<int, int|string>  $participantIds
-     * @return Collection<int, int|string> participants who have actually been detached.
+     * @template TParticipantId of int|string
+     *
+     * @param  array<TParticipantId>|Collection<int, TParticipantId>  $participantIds
+     * @return Collection<int, TParticipantId> participants who have actually been detached.
      */
     public function detachParticipants(
         SchedulableInterface $schedulable,
