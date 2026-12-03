@@ -126,13 +126,16 @@ class EventService
      */
     public function syncParticipants(Event $event, array|Collection $participantIds, bool $accepted = false, bool $fireEvent = true): Collection
     {
-        $participantModel = $event->participants()->getRelated();
-        $participantKeyName = $participantModel->getKeyName();
-        $alreadyAttachedIds = $event->participants()->whereIn($participantKeyName, $participantIds)->pluck($participantKeyName);
-        $toAttachIds = collect($participantIds)->diff($alreadyAttachedIds)->values();
+        return DB::transaction(function () use ($event, $participantIds, $accepted, $fireEvent) {
+            // lock the event row so concurrent syncs on the same event wait for each other
+            Event::withTrashed()->whereKey($event->getKey())->lockForUpdate()->exists();
 
-        if ($toAttachIds->isNotEmpty()) {
-            DB::transaction(function () use ($event, $participantModel, $toAttachIds, $accepted, $fireEvent) {
+            $participantModel = $event->participants()->getRelated();
+            $participantKeyName = $participantModel->getKeyName();
+            $alreadyAttachedIds = $event->participants()->whereIn($participantKeyName, $participantIds)->pluck($participantKeyName);
+            $toAttachIds = collect($participantIds)->diff($alreadyAttachedIds)->values();
+
+            if ($toAttachIds->isNotEmpty()) {
                 $event->participants()->syncWithoutDetaching(
                     $toAttachIds->mapWithKeys(fn ($id) => [$id => [
                         'accepted' => $accepted ?: null,
@@ -142,10 +145,10 @@ class EventService
                 if ($fireEvent) {
                     ParticipantsAttached::dispatch($event, $participantModel->newQuery()->findOrFail($toAttachIds), $accepted);
                 }
-            });
-        }
+            }
 
-        return $toAttachIds;
+            return $toAttachIds;
+        });
     }
 
     /**
