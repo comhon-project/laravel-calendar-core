@@ -8,7 +8,6 @@ use Comhon\Calendar\DTO\SchedulableSerie;
 use Comhon\Calendar\Enums\EventSelection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class SchedulableSerieService
 {
@@ -31,14 +30,12 @@ class SchedulableSerieService
         EventSelection $selection = EventSelection::Overlapping
     ): Collection {
         $from ??= Carbon::now();
-        $attached = collect();
 
-        DB::transaction(function () use ($schedulableSerie, $participantIds, $accepted, $from, $to, $selection, &$attached) {
-            $eventQuery = $this->eventService->getSchedulableSerieEventsQuery($schedulableSerie, $from, $to, $selection);
-            $attached = $this->eventService->syncParticipantsFromQuery($eventQuery, $participantIds, $accepted);
-        });
-
-        return $attached;
+        return $this->eventService->syncParticipantsFromQuery(
+            $this->eventService->getSchedulableSerieEventsQuery($schedulableSerie, $from, $to, $selection),
+            $participantIds,
+            $accepted
+        );
     }
 
     /**
@@ -57,14 +54,11 @@ class SchedulableSerieService
         EventSelection $selection = EventSelection::Overlapping
     ): Collection {
         $from ??= Carbon::now();
-        $detached = collect();
 
-        DB::transaction(function () use ($schedulableSerie, $participantIds, $from, $to, $selection, &$detached) {
-            $eventQuery = $this->eventService->getSchedulableSerieEventsQuery($schedulableSerie, $from, $to, $selection);
-            $detached = $this->eventService->detachParticipantsFromQuery($eventQuery, $participantIds);
-        });
-
-        return $detached;
+        return $this->eventService->detachParticipantsFromQuery(
+            $this->eventService->getSchedulableSerieEventsQuery($schedulableSerie, $from, $to, $selection),
+            $participantIds
+        );
     }
 
     public function setParticipationStatus(
@@ -77,10 +71,11 @@ class SchedulableSerieService
     ): void {
         $from ??= Carbon::now();
 
-        DB::transaction(function () use ($schedulableSerie, $participant, $accept, $from, $to, $selection) {
-            $eventQuery = $this->eventService->getSchedulableSerieEventsQuery($schedulableSerie, $from, $to, $selection);
-            $this->eventService->setParticipationStatusFromQuery($eventQuery, $participant, $accept);
-        });
+        $this->eventService->setParticipationStatusFromQuery(
+            $this->eventService->getSchedulableSerieEventsQuery($schedulableSerie, $from, $to, $selection),
+            $participant,
+            $accept
+        );
     }
 
     public function cancelEvents(

@@ -16,7 +16,6 @@ use Comhon\Calendar\Models\Event;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class SchedulableService
 {
@@ -39,14 +38,12 @@ class SchedulableService
         EventSelection $selection = EventSelection::Overlapping
     ): Collection {
         $from ??= Carbon::now();
-        $attached = collect();
 
-        DB::transaction(function () use ($schedulable, $participantIds, $accepted, $from, $to, $selection, &$attached) {
-            $eventQuery = $this->eventService->getSchedulableEventsQuery($schedulable, $from, $to, $selection);
-            $attached = $this->eventService->syncParticipantsFromQuery($eventQuery, $participantIds, $accepted);
-        });
-
-        return $attached;
+        return $this->eventService->syncParticipantsFromQuery(
+            $this->eventService->getSchedulableEventsQuery($schedulable, $from, $to, $selection),
+            $participantIds,
+            $accepted
+        );
     }
 
     /**
@@ -65,14 +62,11 @@ class SchedulableService
         EventSelection $selection = EventSelection::Overlapping
     ): Collection {
         $from ??= Carbon::now();
-        $detached = collect();
 
-        DB::transaction(function () use ($schedulable, $participantIds, $from, $to, $selection, &$detached) {
-            $eventQuery = $this->eventService->getSchedulableEventsQuery($schedulable, $from, $to, $selection);
-            $detached = $this->eventService->detachParticipantsFromQuery($eventQuery, $participantIds);
-        });
-
-        return $detached;
+        return $this->eventService->detachParticipantsFromQuery(
+            $this->eventService->getSchedulableEventsQuery($schedulable, $from, $to, $selection),
+            $participantIds
+        );
     }
 
     public function setParticipationStatus(
@@ -85,10 +79,11 @@ class SchedulableService
     ): void {
         $from ??= Carbon::now();
 
-        DB::transaction(function () use ($schedulable, $participant, $accept, $from, $to, $selection) {
-            $eventQuery = $this->eventService->getSchedulableEventsQuery($schedulable, $from, $to, $selection);
-            $this->eventService->setParticipationStatusFromQuery($eventQuery, $participant, $accept);
-        });
+        $this->eventService->setParticipationStatusFromQuery(
+            $this->eventService->getSchedulableEventsQuery($schedulable, $from, $to, $selection),
+            $participant,
+            $accept
+        );
     }
 
     public function schedule(SchedulableInterface $schedulable, CarbonInterface $startAt, CarbonInterface $endAt, Model $creator): Event
